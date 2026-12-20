@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Emma 영어전화 아이콘">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF9BB0" />
+      <stop offset="50%" stop-color="#FF6B8B" />
+      <stop offset="100%" stop-color="#7C6CF0" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="28%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="shirt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF9BB0" />
+      <stop offset="100%" stop-color="#FF6B8B" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)" />
+  <rect width="512" height="512" fill="url(#glow)" />
+  <circle cx="256" cy="256" r="210" fill="#FFFFFF" opacity="0.92" />
+  <circle cx="256" cy="256" r="192" fill="#FFF7EE" />
+  <circle cx="256" cy="256" r="180" fill="#FFD8E4" />
+  <circle cx="256" cy="250" r="158" fill="#FFF7EE" />
+  <ellipse cx="384" cy="304" rx="46" ry="68" fill="#6B4226" />
+  <circle cx="399" cy="272" r="22" fill="#FF8FA3" />
+  <ellipse cx="256" cy="254" rx="146" ry="150" fill="#6B4226" />
+  <ellipse cx="256" cy="438" rx="138" ry="84" fill="url(#shirt)" />
+  <rect x="232" y="320" width="48" height="52" rx="18" fill="#F2BE93" />
+  <circle cx="144" cy="253" r="24" fill="#FFD2A8" />
+  <circle cx="368" cy="253" r="24" fill="#FFD2A8" />
+  <ellipse cx="256" cy="253" rx="110" ry="113" fill="#FFD9B5" />
+  <ellipse cx="256" cy="174" rx="106" ry="62" fill="#6B4226" />
+  <ellipse cx="256" cy="215" rx="88" ry="47" fill="#FFD9B5" />
+  <path d="M186 226 Q209 214 232 226" stroke="#5C381E" stroke-width="7" fill="none" stroke-linecap="round" />
+  <path d="M280 226 Q303 214 326 226" stroke="#5C381E" stroke-width="7" fill="none" stroke-linecap="round" />
+  <ellipse cx="210" cy="260" rx="14" ry="16" fill="#3B2A20" />
+  <ellipse cx="302" cy="260" rx="14" ry="16" fill="#3B2A20" />
+  <circle cx="215" cy="255" r="5" fill="#FFFFFF" />
+  <circle cx="307" cy="255" r="5" fill="#FFFFFF" />
+  <ellipse cx="189" cy="303" rx="21" ry="12" fill="#FF9FAE" opacity="0.55" />
+  <ellipse cx="323" cy="303" rx="21" ry="12" fill="#FF9FAE" opacity="0.55" />
+  <path d="M244 286 q8 14 20 6" stroke="#E8A97E" stroke-width="6" fill="none" stroke-linecap="round" />
+  <path d="M214 314 Q256 352 298 314" stroke="#B0503F" stroke-width="11" fill="none" stroke-linecap="round" />
+  <path d="M96 262 C92 132, 420 132, 416 262" stroke="#7C6CF0" stroke-width="26" fill="none" stroke-linecap="round" />
+  <rect x="68" y="232" width="48" height="86" rx="22" fill="#7C6CF0" />
+  <rect x="396" y="232" width="48" height="86" rx="22" fill="#7C6CF0" />
+  <path d="M436 316 C424 376, 380 392, 348 386" stroke="#7C6CF0" stroke-width="14" fill="none" stroke-linecap="round" />
+  <circle cx="328" cy="384" r="22" fill="#5D4FD6" />
+</svg>

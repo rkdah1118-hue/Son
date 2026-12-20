@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#ffe3ea" />
+  <meta name="color-scheme" content="light" />
+  <meta name="description" content="마이크로 바로 말하고 듣는 실시간 음성 영어 통화 — 원어민 친구 Emma와 20가지 일상 주제로 영어로 주고받는 웹앱" />
+  <title>Emma 영어전화</title>
+  <meta name="application-name" content="Emma 영어전화" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Emma 영어전화" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="./icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    window.__appErrors = [];
+    window.addEventListener('error', function (e) { window.__appErrors.push(String((e && e.message) || e)); });
+    window.addEventListener('unhandledrejection', function (e) { window.__appErrors.push('rejection: ' + String(e && e.reason)); });
+  </script>
+</head>
+<body data-phase="idle" data-ko="show">
+  <div class="backdrop" aria-hidden="true">
+    <span class="blob blob-1"></span>
+    <span class="blob blob-2"></span>
+    <span class="blob blob-3"></span>
+  </div>
+
+  <div class="phone">
+    <main class="call-app" id="app">
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">E</div>
+          <div class="brand-text">
+            <h1 class="brand-name">Emma</h1>
+            <p class="brand-sub">영어 친구 · 미국식 발음 🇺🇸</p>
+          </div>
+        </div>
+        <div class="header-right">
+          <div class="timer" id="callTimer" aria-label="통화 시간">00:00</div>
+          <button type="button" class="icon-btn mini-kb" id="kbBtn" aria-label="직접 입력 열기" aria-pressed="false" title="직접 입력" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="3"></rect>
+              <path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 13h.01M10 13h.01M14 13h.01M18 13h.01M8 16.5h8"></path>
+            </svg>
+          </button>
+          <button type="button" class="icon-btn" id="settingsBtn" aria-label="설정 열기" title="설정">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73-.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <section class="stage" id="stage">
+        <div class="status-pill" id="statusPill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="statusText">전화를 걸어보세요</span>
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        </div>
+
+        <div class="avatar-wrap" id="avatarWrap">
+          <span class="ring ring-1" aria-hidden="true"></span>
+          <span class="ring ring-2" aria-hidden="true"></span>
+          <span class="ring ring-3" aria-hidden="true"></span>
+          <div class="avatar-face">
+            <svg viewBox="0 0 200 200" role="img" aria-label="Emma 아바타">
+              <defs>
+                <radialGradient id="avBg" cx="50%" cy="32%" r="75%">
+                  <stop offset="0%" stop-color="#FFF7EE" />
+                  <stop offset="100%" stop-color="#FFD3E2" />
+                </radialGradient>
+                <linearGradient id="avShirt" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#FF9BB0" />
+                  <stop offset="100%" stop-color="#FF6B8B" />
+                </linearGradient>
+                <clipPath id="avCircle"><circle cx="100" cy="100" r="98" /></clipPath>
+              </defs>
+              <g clip-path="url(#avCircle)">
+                <circle cx="100" cy="100" r="98" fill="url(#avBg)" />
+                <circle cx="30" cy="42" r="5" fill="#FFE0AE" opacity=".8" />
+                <circle cx="172" cy="48" r="4" fill="#CDE7FF" opacity=".9" />
+                <circle cx="24" cy="150" r="4" fill="#D8CDFF" opacity=".8" />
+                <circle cx="176" cy="146" r="5" fill="#FFD0DC" opacity=".9" />
+                <path d="M160 30 l2.5 6 6 2.5 -6 2.5 -2.5 6 -2.5 -6 -6 -2.5 6 -2.5 z" fill="#FFD36E" />
+                <ellipse cx="154" cy="114" rx="20" ry="36" fill="#6B4226" transform="rotate(-8 154 114)" />
+                <circle cx="166" cy="102" r="7" fill="#FF8FA3" />
+                <ellipse cx="100" cy="86" rx="53" ry="51" fill="#6B4226" />
+                <path d="M34 200 C38 158, 64 142, 100 142 C136 142, 162 158, 166 200 Z" fill="url(#avShirt)" />
+                <rect x="88" y="121" width="24" height="28" rx="10" fill="#F2BE93" />
+                <path d="M84 147 Q100 159 116 147" stroke="#FFE3EA" stroke-width="4" fill="none" stroke-linecap="round" />
+                <circle cx="51" cy="98" r="9" fill="#FFD2A8" />
+                <circle cx="149" cy="98" r="9" fill="#FFD2A8" />
+                <ellipse cx="100" cy="94" rx="47" ry="45" fill="#FFD9B5" />
+                <path d="M50 88 C50 48, 78 36, 104 38 C136 40, 152 62, 150 92 C142 68, 118 60, 96 62 C74 64, 58 74, 50 88 Z" fill="#6B4226" />
+                <path d="M52 82 C46 100, 48 116, 52 128 C54 112, 56 96, 60 84 Z" fill="#6B4226" />
+                <path d="M148 82 C154 100, 152 116, 148 128 C146 112, 144 96, 140 84 Z" fill="#6B4226" />
+                <path d="M46 92 C44 36, 156 36, 154 92" stroke="#7C6CF0" stroke-width="7" fill="none" stroke-linecap="round" />
+                <rect x="34" y="80" width="16" height="32" rx="8" fill="#7C6CF0" />
+                <rect x="150" y="80" width="16" height="32" rx="8" fill="#7C6CF0" />
+                <path d="M150 112 C146 132, 127 137, 117 135" stroke="#7C6CF0" stroke-width="4" fill="none" stroke-linecap="round" />
+                <circle cx="113" cy="135" r="5.5" fill="#5D4FD6" />
+                <path d="M71 78 Q80 73 89 78" stroke="#5C381E" stroke-width="3" fill="none" stroke-linecap="round" />
+                <path d="M111 78 Q120 73 129 78" stroke="#5C381E" stroke-width="3" fill="none" stroke-linecap="round" />
+                <g class="eye eye-l">
+                  <ellipse cx="80" cy="92" rx="6.2" ry="7.4" fill="#3B2A20" />
+                  <circle cx="82.2" cy="89.4" r="2.1" fill="#FFFFFF" />
+                </g>
+                <g class="eye eye-r">
+                  <ellipse cx="120" cy="92" rx="6.2" ry="7.4" fill="#3B2A20" />
+                  <circle cx="122.2" cy="89.4" r="2.1" fill="#FFFFFF" />
+                </g>
+                <ellipse cx="67" cy="109" rx="9.5" ry="5.6" fill="#FF9FAE" opacity=".55" />
+                <ellipse cx="133" cy="109" rx="9.5" ry="5.6" fill="#FF9FAE" opacity=".55" />
+                <path d="M100 100 q-3 5 2 6" stroke="#E8A97E" stroke-width="2.4" fill="none" stroke-linecap="round" />
+                <path class="mouth-smile" d="M87 116 Q100 128 113 116" stroke="#B0503F" stroke-width="4.2" fill="none" stroke-linecap="round" />
+                <g class="mouth-open">
+                  <ellipse cx="100" cy="119" rx="9.5" ry="8" fill="#8C3B3B" />
+                  <ellipse cx="100" cy="122.5" rx="5.5" ry="4" fill="#FF8A8A" />
+                </g>
+              </g>
+            </svg>
+          </div>
+          <span class="avatar-badge" aria-hidden="true">🇺🇸</span>
+        </div>
+
+        <div class="transcript" id="transcript">
+          <div class="child-bubble" id="childBubble" hidden>
+            <span class="child-label" id="childLabel">나</span>
+            <span class="child-text" id="childText"></span>
+          </div>
+          <article class="emma-card" id="emmaCard" aria-live="polite">
+            <div class="emma-card-head">
+              <span class="emma-tag">Emma</span>
+              <button type="button" class="repeat-btn" id="repeatBtn" hidden>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                다시 듣기
+              </button>
+            </div>
+            <p class="emma-en" id="emmaEn">전화 버튼을 누르면 Emma가 영어로 말을 걸어요!</p>
+            <p class="emma-ko ko-hint" id="emmaKo">전화가 연결되면 Emma가 말을 마친 뒤 마이크가 저절로 켜져요. 🎤</p>
+          </article>
+        </div>
+      </section>
+
+      <div class="reply-panel" id="replyPanel">
+        <section class="chips-area" id="chipsArea" aria-labelledby="chipsTitle">
+          <div class="chips-head" id="chipsHead" hidden>
+            <h2 class="chips-title" id="chipsTitle">말하기 힌트</h2>
+            <span class="chips-sub">말이 안 나오면 눌러도 돼요</span>
+          </div>
+          <div class="chips" id="chips"></div>
+        </section>
+
+        <section class="input-row" id="inputRow" hidden>
+          <form id="textForm" autocomplete="off">
+            <input id="textInput" type="text" placeholder="영어로 적어보세요 (예: I like pizza!)" aria-label="직접 입력" enterkeyhint="send" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" />
+            <button type="submit" id="sendBtn" class="send-btn" aria-label="보내기">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <footer class="controls">
+        <div class="call-controls" id="callControls" hidden>
+          <button type="button" class="ctrl-btn ko-ctrl" id="koBtn" aria-label="한국어 뜻 힌트 보기 또는 숨기기" aria-pressed="true">
+            <span class="ctrl-text-icon" aria-hidden="true">한</span>
+          </button>
+          <div class="mic-cluster">
+            <div class="mic-wave" id="micWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            <button type="button" class="mic-btn" id="micBtn" aria-label="마이크로 말하기" aria-pressed="false">
+              <span class="mic-ring ring-a" aria-hidden="true"></span>
+              <span class="mic-ring ring-b" aria-hidden="true"></span>
+              <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="2.5" width="6" height="11" rx="3"></rect>
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0"></path>
+                <path d="M12 17.5v4"></path>
+                <path d="M8.5 21.5h7"></path>
+              </svg>
+              <svg class="mic-stop-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="7" y="7" width="10" height="10" rx="2.5"></rect>
+              </svg>
+            </button>
+            <span class="mic-label" id="micLabel">🎤 말하기</span>
+          </div>
+          <button type="button" class="ctrl-btn hangup" id="hangupBtn" aria-label="전화 끊기">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="idle-controls" id="idleControls">
+          <button type="button" class="call-btn" id="callBtn" aria-label="Emma에게 전화 걸기">
+            <span class="call-btn-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+            </span>
+            <span class="call-btn-label" id="callBtnLabel">전화 걸기</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-head">
+        <h2 id="settingsTitle">설정</h2>
+        <button type="button" class="icon-btn modal-close" id="closeSettingsBtn" aria-label="설정 닫기">✕</button>
+      </div>
+
+      <section class="setting-group">
+        <label class="setting-label" for="voiceSelect">Emma 목소리</label>
+        <select id="voiceSelect" class="select"></select>
+        <p class="setting-note">미국식 영어(en-US) 목소리를 먼저 골라요. 목록이 비어 있으면 잠시 뒤 다시 열어 보세요.</p>
+      </section>
+
+      <section class="setting-group">
+        <div class="setting-row">
+          <label class="setting-label" for="rateRange">말하기 속도</label>
+          <output id="rateValue" class="rate-value" for="rateRange">0.88x</output>
+        </div>
+        <input type="range" id="rateRange" class="range" min="0.6" max="1.2" step="0.02" value="0.88" />
+        <div class="rate-presets" role="group" aria-label="속도 빠른 선택">
+          <button type="button" class="preset-btn" data-rate="0.75">🐢 0.75x</button>
+          <button type="button" class="preset-btn" data-rate="0.88">⭐ 0.88x 추천</button>
+          <button type="button" class="preset-btn" data-rate="1">1.0x</button>
+        </div>
+      </section>
+
+      <section class="setting-group">
+        <label class="switch-row">
+          <span class="switch-text"><strong>한국어 뜻 힌트 보여주기</strong><small>영어 문장 아래에 한국어 뜻을 같이 보여줘요.</small></span>
+          <input type="checkbox" id="showKoToggle" class="switch-input" />
+          <span class="switch" aria-hidden="true"></span>
+        </label>
+      </section>
+
+      <section class="setting-group">
+        <div class="setting-row">
+          <span class="setting-label">저장된 아이 이름</span>
+          <button type="button" class="link-btn" id="clearNameBtn">이름 지우기</button>
+        </div>
+        <p class="setting-note" id="savedNameText">아직 저장된 이름이 없어요.</p>
+      </section>
+
+      <section class="setting-group">
+        <p class="setting-note"><strong>마이크로 말하기</strong>: Emma가 말을 마치면 마이크가 저절로 켜져요. 자동으로 켜지지 않거나 못 들었을 때는 큰 🎤 버튼을 한 번 눌러 주세요. (Chrome 음성 인식은 인터넷 연결이 필요해요.)</p>
+      </section>
+
+      <p class="setting-footnote ko-hint">Emma의 영어 음성은 원어민 녹음 클립으로 들려주고, 채니가 한 영어는 마이크로 알아들어요. 말이 안 나올 때는 화면의 추천 대답(힌트)을 눌러도 좋아요.</p>
+
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="previewVoiceBtn">🔊 목소리 미리 듣기</button>
+        <button type="button" class="btn primary" id="doneSettingsBtn">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
