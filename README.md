@@ -3,10 +3,11 @@
 초1 아이가 원어민 친구 **Emma**와 전화 통화하듯 주고받는 **마이크 중심(핸즈프리)** 영어 전화 웹앱입니다.
 GitHub Pages(`https://`)에 올려 안드로이드 Chrome에서 열고 **홈 화면에 추가**해 앱처럼 쓸 수 있습니다.
 
-- Emma의 인사·질문·반응은 원어민 녹음 클립(`./q_*.mp3`, `./r_*.mp3` 34개)으로 들려줍니다.
+- Emma의 인사·질문·반응은 원어민 녹음 클립(`./q_*.mp3`, `./r_*.mp3` 52개)으로 들려줍니다.
 - Emma가 말을 마치면 **마이크(`SpeechRecognition`, `lang = 'en-US'`)가 저절로 켜지고**, 아이가 영어로 말하는 동안 실시간 자막(`interimResults`)이 화면에 보입니다.
 - 말이 끝나면 Emma가 **반응 클립 + 다음 질문 클립**을 이어 말하고 다시 마이크가 켜지는 **전화 주고받기 루프**가 반복됩니다.
-- 20가지 일상 주제 중 매번 7~8개를 랜덤 편성하고, 직전 통화 주제(`emmaCallRecentTopics_v1`)는 다음 통화에서 피합니다.
+- 35가지 일상 주제 중 매번 7~8개를 랜덤 편성하고, 최근 14개 주제(`emmaCallRecentTopics_v1`)는 다음 통화에서 피합니다.
+- 단답형을 넘어 완전한 문장·이유(`because`)·상상(`If...`)·과거/미래 표현을 끌어내는 질문과 한 단계 높은 추천 대답 힌트(칩)를 제공합니다.
 - 추천 대답 칩은 **말하기 힌트(보조)**로만 남기고, 키보드 입력창은 기본 화면에서 숨겼습니다(통화 중 헤더의 작은 ⌨️ 버튼으로만 열림).
 
 ## 파일 구성
@@ -15,7 +16,7 @@ GitHub Pages(`https://`)에 올려 안드로이드 Chrome에서 열고 **홈 화
 english-call-live/
 ├── index.html             # 앱 화면 (manifest·아이콘 연결, 큰 🎤 버튼 · 파형)
 ├── styles.css             # 반응형 + 듣는 중(listening) 상태 · 마이크 펄스/파형 애니메이션
-├── app.js                 # 통화 흐름, SpeechRecognition 자동 듣기, 20주제 대화 엔진, 클립 재생
+├── app.js                 # 통화 흐름, SpeechRecognition 자동 듣기, 35주제 대화 엔진, 클립 재생
 ├── manifest.webmanifest   # 홈 화면 추가용 PWA 매니페스트 (name: "Emma 영어전화", standalone)
 ├── icons/
 │   ├── icon.svg
@@ -23,8 +24,8 @@ english-call-live/
 │   ├── icon-512.png
 │   ├── icon-maskable-512.png
 │   └── apple-touch-icon.png
-├── q_*.mp3 (25개)         # Emma 인사·질문 클립 (q_<stepId>.mp3, q_chaeni_start*.mp3, q_start_other, q_greeting)
-├── r_*.mp3 (9개)          # Emma 반응 클립 (r_happy, r_yummy, r_fun, r_cute, r_gentle, r_bye, r_weather, r_friend, r_sweet)
+├── q_*.mp3 (40개)         # Emma 인사·질문 클립 (q_<stepId>.mp3, q_chaeni_start*.mp3, q_start_other, q_greeting)
+├── r_*.mp3 (12개)         # Emma 반응 클립 (r_happy, r_yummy, r_fun, r_cute, r_gentle, r_bye, r_weather, r_friend, r_sweet, r_wow, r_cool, r_dream)
 └── README.md
 ```
 
@@ -70,7 +71,7 @@ english-call-live/
 | 키 | 내용 |
 | --- | --- |
 | `emmaCallChildName_v1` | 아이가 말한 이름 (기본 `채니`) |
-| `emmaCallRecentTopics_v1` | 직전 통화에 나온 주제 id 목록 (JSON 배열). 다음 통화에서 회피 |
+| `emmaCallRecentTopics_v1` | 최근 14개 주제 id 목록 (JSON 배열, 최신순). 다음 통화에서 회피 |
 | `emmaCallLastGreeting_v1` | 직전 통화의 첫 인사 클립 파일명 (연속 중복 방지) |
 | `emmaCallRate_v1` | 말하기 속도 (기본 `0.88`) |
 | `emmaCallVoice_v1` | 선택한 Emma 목소리 URI |
@@ -86,7 +87,7 @@ python3 english-call-live-test/run_tests.py
 
 검증 항목(요약):
 
-- 정적 검사: 34개 `.mp3`(원본과 바이트 동일), 아이콘·manifest·상대 경로, `index.html`이 참조하는 파일, `app.js`가 참조하는 클립·id, manifest `name = Emma 영어전화` / `display = standalone` / 192·512·maskable 아이콘, 초기 화면에서 입력창 숨김 등
-- 20가지 주제 랜덤 큐: 10회 연속 통화에서 매번 7~8개 주제 + `day_end` 마무리, 직전 통화와 주제 겹침 0, 19개 주제 모두 등장, 채니 인사 3종 연속 중복 없음
+- 정적 검사: 52개 `.mp3`(기존 34개는 원본과 바이트 동일), 아이콘·manifest·상대 경로, `index.html`이 참조하는 파일, `app.js`가 참조하는 클립·id, manifest `name = 채니 영어전화` / `display = standalone` / 192·512·maskable 아이콘, 초기 화면에서 입력창 숨김 등
+- 35가지 주제 랜덤 큐: 연속 통화에서 매번 7~8개 주제 + `day_end` 마무리, 최근 14개 주제와 겹침 0, 34개 주제 모두 등장, 채니 인사 3종 연속 중복 없음
 - SpeechRecognition 상태 전이: 전화 걸기(`getUserMedia` 호출) → Emma 클립 재생(speaking) → 클립 종료 후 **자동 listening** → interim 자막 실시간 표시 → final → 반응 `r_*.mp3` + 질문 `q_*.mp3` 재생 → **다시 자동 listening**
 - 예외 흐름: `no-speech` → 🎤 탭 재시도, 듣는 중 탭으로 말 끝내기(interim 전송), 자동 start 차단(throw / `not-allowed`) → 탭 유도 후 자동 듣기 복귀, `getUserMedia` 거부 → 칩으로 진행, SR 미지원 브라우저, `onstart` 지연 가드(1.5초), 무음 워치독(13초), 듣는 중 전화 끊기, 이름 없는 첫 통화(`q_greeting.mp3`) → 이름 저장 → `q_start_other.mp3`

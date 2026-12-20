@@ -4,7 +4,7 @@
      · Emma 녹음 클립이 끝나면 자동으로 마이크가 켜지고 → 말하는 동안 자막(interim)
        → 말이 끝나면 Emma 반응 + 다음 질문 클립 → 다시 마이크가 켜지는 반복
    - 원어민 녹음 클립(./q_*.mp3 / ./r_*.mp3) 재생 + SpeechSynthesis 보조
-   - 20가지 일상 주제 중 매번 7~8개를 랜덤 편성(직전 통화 주제 회피)
+   - 35가지 일상 주제 중 매번 7~8개를 랜덤 편성(최근 14개 주제 회피)
    - 추천 대답 칩은 힌트(보조)로만 유지. 키보드 입력은 통화 중 작은 ⌨️ 버튼으로 선택
    - 외부 네트워크 요청 없음(브라우저 음성 인식 제외). 모든 대화는 기기 안에서 처리
    ========================================================================== */
@@ -21,6 +21,7 @@
   var SHOW_KO_KEY = 'emmaCallShowKo_v1';
   var NAME_KEY = 'emmaCallChildName_v1';
   var RECENT_TOPICS_KEY = 'emmaCallRecentTopics_v1';
+  var RECENT_TOPICS_LIMIT = 14;
   var LAST_GREETING_KEY = 'emmaCallLastGreeting_v1';
   /* 모든 음성 클립은 상대 경로(./)로 불러 GitHub Pages 하위 경로(/repo-name/)에서도 깨지지 않는다. */
   var AUDIO_BASE = './';
@@ -829,7 +830,7 @@
 
     var step = STEPS[stepId] || STEPS.greeting;
     var res = step.respond ? step.respond(text) : null;
-    if (res) return res;
+    if (res) return praiseReason(res, text);
 
     var words = text.split(' ').filter(Boolean);
     if (ASK_AGAIN_RE.test(text) || (words.length <= 2 && /\b(what|huh|eh|hm|again)\b/i.test(text))) {
@@ -854,12 +855,22 @@
       };
     }
 
-    if (step.fallback) return step.fallback(text);
-    return {
+    if (step.fallback) return praiseReason(step.fallback(text), text);
+    return praiseReason({
       reaction: 'Cool! Thank you for telling me!',
       reactionKo: '멋지다! 말해줘서 고마워!',
       stay: true
-    };
+    }, text);
+  }
+
+  /* 이유(because)까지 말해준 완전한 문장을 한 번 더 칭찬해 준다. */
+  function praiseReason(res, text) {
+    if (!res || res.end) return res;
+    if (/\bbecause\b/i.test(text) && res.reaction && res.reaction.indexOf('told me why') === -1) {
+      res.reaction = res.reaction + ' I love how you told me why! 😊';
+      res.reactionKo = (res.reactionKo || '') + ' 왜 그런지 이유도 말해줘서 정말 멋져!';
+    }
+    return res;
   }
 
   var STEPS = {
@@ -896,10 +907,10 @@
       ask: 'How are you today? Are you happy, good, or sleepy?',
       askKo: '오늘 기분이 어때? 행복해, 좋아, 아니면 졸려?',
       chips: [
-        { en: "I'm happy! 😊", ko: '나는 행복해!' },
-        { en: "I'm good! 👍", ko: '나는 좋아!' },
-        { en: "I'm sleepy. 😴", ko: '나는 졸려.' },
-        { en: "I'm hungry! 🍽️", ko: '나는 배고파!' }
+        { en: "I'm happy because I can play with my friends today. 😊", ko: '오늘 친구들과 놀 수 있어서 행복해.' },
+        { en: "I'm good, thank you! I had a nice morning. 👍", ko: '좋아, 고마워! 아침을 기분 좋게 보냈어.' },
+        { en: "I'm a little sleepy because I woke up early. 😴", ko: '일찍 일어나서 조금 졸려.' },
+        { en: "I'm hungry because I didn't eat breakfast yet. 🍽️", ko: '아직 아침을 안 먹어서 배고파.' }
       ],
       respond: function (text) {
         if (/\b(sad|unhappy|not happy|bad|cry|crying|angry|mad|upset|not good|not so good)\b/i.test(text)) {
@@ -971,10 +982,10 @@
       ask: 'How is the weather today? Is it sunny, rainy, or cloudy?',
       askKo: '오늘 날씨 어때? 맑아, 비 와, 아니면 흐려?',
       chips: [
-        { en: "It's sunny! ☀️", ko: '맑아!' },
-        { en: "It's rainy! 🌧️", ko: '비가 와!' },
-        { en: "It's cloudy! ☁️", ko: '흐려!' },
-        { en: "It's snowy! ❄️", ko: '눈이 와!' }
+        { en: "It's sunny and warm today! ☀️", ko: '오늘은 맑고 따뜻해!' },
+        { en: "It's rainy, so I need my umbrella today. 🌧️", ko: '비가 와서 오늘은 우산이 필요해.' },
+        { en: "It's cloudy and cool today. ☁️", ko: '오늘은 흐리고 시원해.' },
+        { en: "It's snowy, and the ground is all white! ❄️", ko: '눈이 와서 땅이 온통 하얘!' }
       ],
       respond: function (text) {
         if (/\b(rain|rains|rainy|raining|umbrella)\b/i.test(text)) {
@@ -1041,10 +1052,10 @@
       ask: 'What did you eat for breakfast?',
       askKo: '아침에 뭐 먹었어?',
       chips: [
-        { en: 'I ate bread and eggs. 🍞', ko: '빵이랑 달걀을 먹었어.' },
-        { en: 'I ate rice and soup. 🍚', ko: '밥이랑 국을 먹었어.' },
-        { en: 'I ate cereal. 🥣', ko: '시리얼을 먹었어.' },
-        { en: 'I ate nothing.', ko: '아무것도 안 먹었어.' }
+        { en: 'I ate bread and eggs for breakfast. 🍞', ko: '아침으로 빵이랑 달걀을 먹었어.' },
+        { en: 'I had rice and soup in the morning. 🍚', ko: '아침에 밥이랑 국을 먹었어.' },
+        { en: 'I ate cereal with milk. 🥣', ko: '우유랑 시리얼을 먹었어.' },
+        { en: "I didn't eat anything because I was in a hurry.", ko: '서둘러야 해서 아무것도 못 먹었어.' }
       ],
       respond: function (text) {
         var food = findInDict(text, FOOD_LIST);
@@ -1092,10 +1103,10 @@
       ask: 'What did you eat for lunch today?',
       askKo: '오늘 점심에 뭐 먹었어?',
       chips: [
-        { en: 'I ate rice and soup. 🍚', ko: '밥이랑 국을 먹었어.' },
-        { en: 'I ate pizza! 🍕', ko: '피자를 먹었어!' },
-        { en: 'I ate noodles! 🍜', ko: '국수를 먹었어!' },
-        { en: 'I ate kimbap! 🍙', ko: '김밥을 먹었어!' }
+        { en: 'I ate rice and soup for lunch at school. 🍚', ko: '점심에 학교에서 밥이랑 국을 먹었어.' },
+        { en: 'I had pizza and salad for lunch today. 🍕', ko: '오늘 점심으로 피자랑 샐러드를 먹었어.' },
+        { en: 'I ate noodles with my friends. 🍜', ko: '친구들과 국수를 먹었어.' },
+        { en: 'I ate kimbap and fruit for lunch. 🍙', ko: '점심으로 김밥이랑 과일을 먹었어.' }
       ],
       respond: function (text) {
         if (/\b(school lunch|school meal|lunchbox|bento|school food)\b/i.test(text)) {
@@ -1154,10 +1165,10 @@
       ask: 'What did you eat for a snack today?',
       askKo: '오늘 간식으로 뭐 먹었어?',
       chips: [
-        { en: 'I ate cookies! 🍪', ko: '쿠키를 먹었어!' },
-        { en: 'I ate ice cream! 🍦', ko: '아이스크림을 먹었어!' },
-        { en: 'I ate chips! 🍟', ko: '감자칩을 먹었어!' },
-        { en: 'I ate fruit! 🍎', ko: '과일을 먹었어!' }
+        { en: 'I ate cookies and milk for a snack. 🍪', ko: '간식으로 쿠키랑 우유를 먹었어.' },
+        { en: 'I had ice cream after school. 🍦', ko: '학교 끝나고 아이스크림을 먹었어.' },
+        { en: 'I ate an apple and some grapes. 🍎', ko: '사과랑 포도를 먹었어.' },
+        { en: 'I ate a bowl of fruit for a snack. 🍎', ko: '간식으로 과일 한 접시를 먹었어.' }
       ],
       respond: function (text) {
         var f = findInDict(text, FOOD_LIST);
@@ -1200,10 +1211,10 @@
       ask: 'What is your favorite food?',
       askKo: '제일 좋아하는 음식은 뭐야?',
       chips: [
-        { en: 'I like pizza! 🍕', ko: '나는 피자를 좋아해!' },
-        { en: 'I like chicken! 🍗', ko: '나는 치킨을 좋아해!' },
-        { en: 'I like ice cream! 🍦', ko: '나는 아이스크림을 좋아해!' },
-        { en: 'I like tteokbokki! 🌶️', ko: '나는 떡볶이를 좋아해!' }
+        { en: 'I like pizza because it is cheesy and delicious. 🍕', ko: '피자를 좋아해. 치즈가 가득하고 맛있어.' },
+        { en: 'My favorite food is chicken because it is crispy. 🍗', ko: '제일 좋아하는 음식은 치킨이야. 바삭바삭해.' },
+        { en: 'I love ice cream because it is cold and sweet. 🍦', ko: '아이스크림을 좋아해. 차갑고 달콤해.' },
+        { en: 'I like tteokbokki because it is a little spicy. 🌶️', ko: '떡볶이를 좋아해. 조금 매워.' }
       ],
       respond: function (text) {
         var food = findInDict(text, FOOD_LIST);
@@ -1249,10 +1260,10 @@
       ask: 'What is your favorite fruit?',
       askKo: '제일 좋아하는 과일은 뭐야?',
       chips: [
-        { en: 'Strawberries! 🍓', ko: '딸기!' },
-        { en: 'Apples! 🍎', ko: '사과!' },
-        { en: 'Watermelon! 🍉', ko: '수박!' },
-        { en: 'Grapes! 🍇', ko: '포도!' }
+        { en: 'I like strawberries because they are sweet and red. 🍓', ko: '딸기를 좋아해. 달콤하고 빨개.' },
+        { en: 'My favorite fruit is watermelon because it is juicy. 🍉', ko: '제일 좋아하는 과일은 수박이야. 즙이 많아.' },
+        { en: 'I love sweet mangoes and peaches. 🥭', ko: '달콤한 망고와 복숭아를 좋아해.' },
+        { en: 'I like grapes because they are easy to share. 🍇', ko: '포도를 좋아해. 같이 나눠 먹기 쉬워.' }
       ],
       respond: function (text) {
         var f = findInDict(text, FRUIT_LIST);
@@ -1286,10 +1297,10 @@
       ask: 'What is your favorite drink?',
       askKo: '제일 좋아하는 음료는 뭐야?',
       chips: [
-        { en: 'Milk! 🥛', ko: '우유!' },
-        { en: 'Orange juice! 🧃', ko: '오렌지주스!' },
-        { en: 'Water! 💧', ko: '물!' },
-        { en: 'Hot chocolate! 🍫', ko: '핫초코!' }
+        { en: 'I like milk because it makes my bones strong. 🥛', ko: '우유를 좋아해. 뼈를 튼튼하게 해 줘.' },
+        { en: 'My favorite drink is orange juice because it is sweet and fresh. 🧃', ko: '제일 좋아하는 음료는 오렌지주스야. 달콤하고 상큼해.' },
+        { en: 'I drink water because it is good for my body. 💧', ko: '물을 마셔. 몸에 좋으니까.' },
+        { en: 'I love warm hot chocolate on cold days. 🍫', ko: '추운 날에는 따뜻한 핫초코가 좋아.' }
       ],
       respond: function (text) {
         var d = findInDict(text, DRINK_LIST);
@@ -1307,7 +1318,7 @@
             ]);
             return reply(j.en, j.ko);
           }
-          if (/soda|coke|cola|soft drink/.test(d.key)) {
+          if (/^(soda|coke|cola|soft drink)$/.test(d.key)) {
             return reply(
               titleCase(d.key) + ' is sweet, but water is better for you! Drink water too! 😊',
               d.ko + '도 맛있지만 물이 더 좋아! 물도 많이 마셔! 😊'
@@ -1340,10 +1351,10 @@
       ask: 'How was school today?',
       askKo: '오늘 학교 어땠어?',
       chips: [
-        { en: 'It was fun! 🎒', ko: '정말 재미있었어!' },
-        { en: 'It was good! 😊', ko: '좋았어!' },
-        { en: 'It was a little hard. 😥', ko: '조금 힘들었어.' },
-        { en: 'It was boring. 😴', ko: '지루했어.' }
+        { en: 'It was fun because I played with my friends at school. 🎒', ko: '학교에서 친구들이랑 놀아서 재미있었어.' },
+        { en: 'It was good. My teacher said I did a great job! 😊', ko: '좋았어. 선생님이 정말 잘했다고 하셨어!' },
+        { en: 'It was a little hard because I had a lot of homework. 😥', ko: '숙제가 많아서 조금 힘들었어.' },
+        { en: 'It was boring because we practiced the same thing again. 😴', ko: '같은 걸 또 연습해서 지루했어.' }
       ],
       respond: function (text) {
         if (/\b(no|not|hard|boring|sad|tired|bad|difficult|hate|don'?t like|didn'?t|bored)\b/i.test(text)) {
@@ -1392,10 +1403,10 @@
       ask: 'What is your favorite class at school?',
       askKo: '학교에서 제일 좋아하는 수업은 뭐야?',
       chips: [
-        { en: 'Art! 🎨', ko: '미술!' },
-        { en: 'Music! 🎵', ko: '음악!' },
-        { en: 'P.E.! ⚽', ko: '체육!' },
-        { en: 'Math! 🔢', ko: '수학!' }
+        { en: 'My favorite class is art because I love drawing. 🎨', ko: '제일 좋아하는 수업은 미술이야. 그림 그리는 걸 좋아해.' },
+        { en: 'I like P.E. because we run and play games outside. ⚽', ko: '체육을 좋아해. 밖에서 뛰고 게임을 해.' },
+        { en: 'Music is my favorite because I like singing songs. 🎵', ko: '음악이 제일 좋아. 노래 부르는 걸 좋아해.' },
+        { en: 'I love math because numbers are fun to play with. 🔢', ko: '수학을 좋아해. 숫자랑 노는 게 재미있어.' }
       ],
       respond: function (text) {
         var s = findInDict(text, SUBJECT_LIST);
@@ -1456,9 +1467,10 @@
       ask: 'Who is your best friend?',
       askKo: '제일 친한 친구는 누구야?',
       chips: [
-        { en: 'My best friend is Mina. 💗', ko: '제일 친한 친구는 미나야.' },
-        { en: 'My best friend is Jun. 💗', ko: '제일 친한 친구는 준이야.' },
-        { en: 'I have many friends! 💗', ko: '친구가 정말 많아!' }
+        { en: 'Mina is my best friend, and we play together every day. 💗', ko: '미나는 내 제일 친한 친구야. 매일 같이 놀아.' },
+        { en: 'Jun is my best friend because he is always kind to me. 💗', ko: '준이는 내 제일 친한 친구야. 항상 친절하게 해 줘.' },
+        { en: 'I have many friends, and we like playing together at school. 💗', ko: '친구가 정말 많아. 학교에서 같이 노는 걸 좋아해.' },
+        { en: 'Mina is my best friend. We always play together. 💗', ko: '미나는 내 제일 친한 친구야. 우리는 항상 같이 놀아.' }
       ],
       respond: function (text) {
         if (/\b(many|lots|a lot|everyone|all)\b/i.test(text)) {
@@ -1504,10 +1516,10 @@
       ask: 'What do you like to do after school?',
       askKo: '학교 끝나고 뭐 하고 노는 걸 좋아해?',
       chips: [
-        { en: 'I like soccer! ⚽', ko: '나는 축구를 좋아해!' },
-        { en: 'I like drawing! 🎨', ko: '나는 그림 그리기를 좋아해!' },
-        { en: 'I like playing with Legos! 🧱', ko: '나는 레고 놀이를 좋아해!' },
-        { en: 'I like reading books! 📚', ko: '나는 책 읽기를 좋아해!' }
+        { en: 'I like playing soccer with my friends after school. ⚽', ko: '학교 끝나고 친구들이랑 축구하는 걸 좋아해.' },
+        { en: 'I like drawing pictures of animals after school. 🎨', ko: '학교 끝나고 동물 그림 그리는 걸 좋아해.' },
+        { en: 'I like building things with Legos. 🧱', ko: '레고로 뭔가 만드는 걸 좋아해.' },
+        { en: 'I like reading books because they are fun. 📚', ko: '책 읽는 걸 좋아해. 정말 재미있어.' }
       ],
       respond: function (text) {
         var p = findInDict(text, PLAY_LIST);
@@ -1544,10 +1556,10 @@
       ask: 'What is your favorite toy?',
       askKo: '제일 좋아하는 장난감은 뭐야?',
       chips: [
-        { en: 'Legos! 🧱', ko: '레고!' },
-        { en: 'My doll! 🎎', ko: '내 인형!' },
-        { en: 'My robot! 🤖', ko: '내 로봇!' },
-        { en: 'My teddy bear! 🧸', ko: '내 곰인형!' }
+        { en: 'I like building with my Legos. 🧱', ko: '레고로 만드는 걸 좋아해.' },
+        { en: 'My favorite toy is my doll because she is cute. 🎎', ko: '제일 좋아하는 장난감은 내 인형이야. 귀여워.' },
+        { en: 'I love my robot because it can walk and talk. 🤖', ko: '내 로봇을 좋아해. 걷고 말할 수 있어.' },
+        { en: 'My teddy bear is soft and I hug it every night. 🧸', ko: '내 곰인형은 부드럽고 매일 밤 안고 자.' }
       ],
       respond: function (text) {
         var t = findInDict(text, TOY_LIST);
@@ -1597,10 +1609,10 @@
       ask: 'What is your favorite animal?',
       askKo: '제일 좋아하는 동물은 뭐야?',
       chips: [
-        { en: 'A dog! 🐶', ko: '강아지!' },
-        { en: 'A cat! 🐱', ko: '고양이!' },
-        { en: 'A dinosaur! 🦖', ko: '공룡!' },
-        { en: 'A rabbit! 🐰', ko: '토끼!' }
+        { en: 'I like dogs because they are friendly and cute. 🐶', ko: '강아지를 좋아해. 다정하고 귀엽거든.' },
+        { en: 'My favorite animal is a cat because it is soft. 🐱', ko: '제일 좋아하는 동물은 고양이야. 부드러워.' },
+        { en: 'I love dinosaurs because they are big and cool. 🦖', ko: '공룡을 좋아해. 크고 멋있어.' },
+        { en: 'I like rabbits because they hop so fast. 🐰', ko: '토끼를 좋아해. 아주 빨리 뛰어.' }
       ],
       respond: function (text) {
         var a = findInDict(text, ANIMAL_LIST);
@@ -1638,10 +1650,10 @@
       ask: 'What animal do you want to have as a pet?',
       askKo: '어떤 동물을 키우고 싶어?',
       chips: [
-        { en: 'I want a puppy! 🐶', ko: '강아지를 키우고 싶어!' },
-        { en: 'I want a kitty! 🐱', ko: '고양이를 키우고 싶어!' },
-        { en: 'I want a turtle! 🐢', ko: '거북이를 키우고 싶어!' },
-        { en: 'I want a dinosaur! 🦖', ko: '공룡을 키우고 싶어!' }
+        { en: 'I want a puppy because I can play with it every day. 🐶', ko: '강아지를 키우고 싶어. 매일 같이 놀 수 있어.' },
+        { en: 'I want a kitty because cats are soft and cute. 🐱', ko: '고양이를 키우고 싶어. 부드럽고 귀여워.' },
+        { en: 'I want a turtle because it walks slowly and lives long. 🐢', ko: '거북이를 키우고 싶어. 천천히 걷고 오래 살아.' },
+        { en: 'I want a dinosaur because it would be fun to ride. 🦖', ko: '공룡을 키우고 싶어. 타고 다니면 재미있을 것 같아.' }
       ],
       respond: function (text) {
         if (/\b(nothing|none|no pet|don'?t want|do not want|no)\b/i.test(text)) {
@@ -1700,10 +1712,10 @@
       ask: 'What is your favorite color?',
       askKo: '제일 좋아하는 색깔은 뭐야?',
       chips: [
-        { en: 'Pink! 💗', ko: '분홍색!' },
-        { en: 'Blue! 💙', ko: '파란색!' },
-        { en: 'Yellow! 💛', ko: '노란색!' },
-        { en: 'Rainbow! 🌈', ko: '무지개색!' }
+        { en: 'I like pink because it is bright and pretty. 💗', ko: '분홍색을 좋아해. 밝고 예뻐.' },
+        { en: 'My favorite color is blue like the sky. 💙', ko: '제일 좋아하는 색은 하늘처럼 파란색이야.' },
+        { en: 'I love yellow because it looks like sunshine. 💛', ko: '노란색을 좋아해. 햇빛 같아.' },
+        { en: 'Rainbow is my favorite because it has many pretty colors. 🌈', ko: '무지개색이 제일 좋아. 예쁜 색이 많이 있으니까.' }
       ],
       respond: function (text) {
         var c = findInDict(text, COLOR_LIST);
@@ -1734,10 +1746,10 @@
       ask: 'What color is your shirt today?',
       askKo: '오늘 입은 옷은 무슨 색이야?',
       chips: [
-        { en: 'My shirt is pink! 👕', ko: '분홍색 옷을 입었어!' },
-        { en: 'My shirt is blue! 👕', ko: '파란색 옷을 입었어!' },
-        { en: 'My shirt is yellow! 👕', ko: '노란색 옷을 입었어!' },
-        { en: 'My shirt is white! 👕', ko: '흰색 옷을 입었어!' }
+        { en: 'My shirt is pink with little stars on it. 👕', ko: '내 옷은 작은 별이 있는 분홍색이야.' },
+        { en: 'I am wearing a blue T-shirt today because blue is my favorite color. 👕', ko: '오늘은 파란색 티셔츠를 입었어. 파란색이 제일 좋아.' },
+        { en: 'My sweater is yellow because yellow is bright. 👕', ko: '내 스웨터는 노란색이야. 밝아.' },
+        { en: 'I am wearing white socks and white shoes today. 👕', ko: '오늘 흰색 양말과 흰색 신발을 신었어.' }
       ],
       respond: function (text) {
         var c = findInDict(text, COLOR_LIST);
@@ -1777,10 +1789,10 @@
       ask: 'What is your favorite cartoon or movie?',
       askKo: '제일 좋아하는 만화나 영화는 뭐야?',
       chips: [
-        { en: 'Pokemon! ⚡', ko: '포켓몬!' },
-        { en: 'Frozen! ❄️', ko: '겨울왕국!' },
-        { en: 'Pororo! 🐧', ko: '뽀로로!' },
-        { en: 'Spider-Man! 🕷️', ko: '스파이더맨!' }
+        { en: 'My favorite cartoon is Pokemon because the characters are cool. ⚡', ko: '제일 좋아하는 만화는 포켓몬이야. 캐릭터들이 멋있어.' },
+        { en: 'I love Frozen because the songs are beautiful. ❄️', ko: '겨울왕국을 좋아해. 노래가 정말 아름다워.' },
+        { en: 'I like Pororo because it is funny and cute. 🐧', ko: '뽀로로를 좋아해. 재미있고 귀여워.' },
+        { en: 'My favorite movie is Spider-Man because he is strong. 🕷️', ko: '제일 좋아하는 영화는 스파이더맨이야. 정말 힘이 세.' }
       ],
       respond: function (text) {
         var c = findInDict(text, CARTOON_LIST);
@@ -1820,10 +1832,10 @@
       ask: 'What do you want to do this weekend?',
       askKo: '이번 주말에 뭐 하고 싶어?',
       chips: [
-        { en: 'I want to go to the park! 🛝', ko: '공원에 가고 싶어!' },
-        { en: 'I want to watch a movie! 🎬', ko: '영화를 보고 싶어!' },
-        { en: 'I want to play with my friends! 👭', ko: '친구랑 놀고 싶어!' },
-        { en: 'I want to eat pizza! 🍕', ko: '피자를 먹고 싶어!' }
+        { en: 'I want to go to the park and ride my bike this weekend. 🛝', ko: '이번 주말에 공원에 가서 자전거를 타고 싶어.' },
+        { en: 'I want to watch a movie with my family on Saturday. 🎬', ko: '토요일에 가족이랑 영화를 보고 싶어.' },
+        { en: 'I want to play with my friends at the playground. 👭', ko: '놀이터에서 친구들이랑 놀고 싶어.' },
+        { en: 'I want to eat pizza and ice cream this weekend. 🍕', ko: '이번 주말에 피자랑 아이스크림을 먹고 싶어.' }
       ],
       respond: function (text) {
         if (/\b(movie|movies|cartoon|tv|television|cinema|netflix)\b/i.test(text)) {
@@ -1889,18 +1901,818 @@
       }
     },
 
+    why_happy: {
+      ask: 'What made you smile or laugh today?',
+      askKo: '오늘 뭐 때문에 웃거나 웃음이 났어?',
+      chips: [
+        { en: 'I smiled because my friend told a funny joke.', ko: '친구가 재미있는 농담을 해서 웃었어.' },
+        { en: 'I laughed because my little brother made a funny face.', ko: '동생이 웃긴 표정을 지어서 웃음이 났어.' },
+        { en: 'I was happy because I played with my friends at school.', ko: '학교에서 친구들이랑 놀아서 행복했어.' },
+        { en: 'I smiled because my mom gave me a big hug.', ko: '엄마가 꼭 안아줘서 웃었어.' }
+      ],
+      respond: function (text) {
+        if (/\b(joke|jokes|funny|laugh|laughed|giggle|giggled)\b/i.test(text)) {
+          var r1 = pick('whyhappy-joke', [
+            line('Haha! That is so funny! I love a good joke! 😂', '하하! 정말 웃기다! 재미있는 농담은 정말 좋아! 😂'),
+            line('That sounds really funny! I wish I could see it! 😄', '정말 재미있었겠다! 나도 보고 싶다! 😄')
+          ]);
+          return reply(r1.en, r1.ko);
+        }
+        if (/\b(mom|dad|mother|father|family|brother|sister|grandma|grandpa|hug)\b/i.test(text)) {
+          return reply(
+            'Aww, family time is so sweet! That would make me smile too! 💗',
+            '어머, 가족과의 시간은 정말 달콤하지! 나도 웃음이 날 것 같아! 💗'
+          );
+        }
+        var a = findInDict(text, ANIMAL_LIST);
+        if (a) {
+          return reply(
+            titleCase(a.key) + ' made you smile! How cute! ' + a.emoji,
+            a.ko + ' 때문이라니! 정말 귀엽다! ' + a.emoji
+          );
+        }
+        var f = findInDict(text, FOOD_LIST);
+        if (f) {
+          return reply(
+            titleCase(f.key) + ' made you happy! Yummy! ' + f.emoji,
+            f.ko + ' 때문이라니! 정말 맛있겠다! ' + f.emoji
+          );
+        }
+        var p = findInDict(text, CARTOON_LIST);
+        if (p) {
+          return reply(
+            titleCase(p.key) + ' made you laugh! So fun! ' + p.emoji,
+            p.ko + ' 때문에 웃었다니! 정말 재미있겠다! ' + p.emoji
+          );
+        }
+        if (/\b(smile|smiled|smiling)\b/i.test(text)) {
+          return reply('I love hearing that you smiled! A smile makes everyone happy! 😊', '웃었다니 정말 기뻐! 웃는 얼굴은 모두를 행복하게 해! 😊');
+        }
+        if (/\b(friend|friends|school|teacher|play|played|game|games)\b/i.test(text)) {
+          return reply(
+            'Playing with friends is the best! That makes me smile too! 😊',
+            '친구랑 노는 건 정말 최고지! 나도 웃음이 나! 😊'
+          );
+        }
+        return null;
+      },
+      fallback: function () {
+        var fb = pick('whyhappy-fb', [
+          line('That sounds like a happy moment! Thank you for sharing it with me! 😊', '정말 행복한 순간이었겠다! 나한테 이야기해줘서 고마워! 😊'),
+          line('Aww, that is so nice! I am smiling with you! 😄', '어머, 정말 좋다! 나도 같이 웃고 있어! 😄')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    morning_routine: {
+      ask: 'What do you do first after you wake up in the morning?',
+      askKo: '아침에 일어나면 제일 먼저 뭐 해?',
+      chips: [
+        { en: 'First, I wash my face and brush my teeth.', ko: '먼저 세수하고 이를 닦아.' },
+        { en: 'First, I get dressed and eat breakfast.', ko: '먼저 옷을 갈아입고 아침을 먹어.' },
+        { en: 'First, I wake up my mom and dad.', ko: '먼저 엄마 아빠를 깨워.' },
+        { en: 'First, I drink a glass of water.', ko: '먼저 물 한 잔을 마셔.' }
+      ],
+      respond: function (text) {
+        if (/\b(wash|brush|teeth|toothbrush|toothpaste|face)\b/i.test(text)) {
+          return reply(
+            'Washing your face and brushing your teeth! What a healthy start to the day! 🪥',
+            '세수하고 양치하기! 정말 건강한 하루의 시작이야! 🪥'
+          );
+        }
+        if (/\b(dress|dressed|clothes|shirt|pants|socks)\b/i.test(text)) {
+          return reply('Getting dressed by yourself! You are such a big kid! 👕', '혼자 옷 갈아입다니! 정말 대단한데! 👕');
+        }
+        if (/\b(breakfast|eat|eating|toast|cereal|egg|eggs|milk)\b/i.test(text)) {
+          return reply('Breakfast first! A yummy breakfast gives you energy for the whole day! 🥣', '아침부터 먹기! 맛있는 아침을 먹어야 하루 종일 힘이 나지! 🥣');
+        }
+        if (/\b(water|drink|juice)\b/i.test(text)) {
+          return reply('A glass of water! Nice and refreshing! 💧', '물 한 잔! 정말 시원하고 좋지! 💧');
+        }
+        if (/\b(mom|dad|mother|father|wake|hug)\b/i.test(text)) {
+          return reply('Waking up your family! That is so sweet of you! 💗', '가족을 깨워주다니! 정말 착하다! 💗');
+        }
+        if (/\b(stretch|bed|blanket|pillow|tidy)\b/i.test(text)) {
+          return reply('A nice stretch and a tidy bed! What a good morning habit! 🛏️', '기지개 쭉 켜고 이불 정리까지! 정말 좋은 아침 습관이야! 🛏️');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' first! That is a nice morning routine! ☀️',
+            '아침에 먼저 ' + focus + '! 정말 좋은 아침 습관이구나! ☀️'
+          );
+        }
+        var fb = pick('morning-fb', [
+          line('That is a great way to start the morning! ☀️', '아침을 시작하는 정말 좋은 방법이야! ☀️'),
+          line('What a nice morning routine! I like it! 🌞', '정말 멋진 아침 습관이구나! 마음에 들어! 🌞')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    family: {
+      ask: 'What do you like doing with your mom or dad?',
+      askKo: '엄마나 아빠랑 같이 뭐 하는 걸 좋아해?',
+      chips: [
+        { en: 'I like cooking with my mom because we make yummy food together.', ko: '엄마랑 같이 요리하는 걸 좋아해. 맛있는 음식을 함께 만들어.' },
+        { en: 'I like playing soccer with my dad in the park.', ko: '아빠랑 공원에서 축구하는 걸 좋아해.' },
+        { en: 'I like reading bedtime stories with my mom.', ko: '엄마랑 잠자리 동화책을 읽는 걸 좋아해.' },
+        { en: 'I like going on trips with my whole family.', ko: '우리 가족이랑 여행 가는 걸 좋아해.' }
+      ],
+      respond: function (text) {
+        if (/\b(cook|cooking|bake|baking)\b/i.test(text)) {
+          return reply(
+            'Cooking together is so much fun! You can be a great little chef! 👩‍🍳',
+            '같이 요리하면 정말 재미있지! 너는 훌륭한 꼬마 요리사가 될 수 있어! 👩‍🍳'
+          );
+        }
+        if (/\b(read|reading|book|books|story|stories)\b/i.test(text)) {
+          return reply(
+            'Reading together is so cozy and sweet! I love story time too! 📚',
+            '같이 책 읽기는 정말 포근하고 달콤해! 나도 이야기 시간을 좋아해! 📚'
+          );
+        }
+        var p = findInDict(text, PLAY_LIST);
+        if (p) {
+          return reply(
+            titleCase(p.key) + ' with your family! That sounds so much fun! ' + p.emoji,
+            '가족과 함께 ' + p.ko + '! 정말 재미있겠다! ' + p.emoji
+          );
+        }
+        if (/\b(trip|trips|travel|vacation|camp|camping|beach|zoo)\b/i.test(text)) {
+          return reply(
+            'Going out together makes the best memories! That sounds wonderful! 🧳',
+            '같이 나들이 가면 정말 좋은 추억이 돼! 정말 멋지겠다! 🧳'
+          );
+        }
+        var f = findInDict(text, FOOD_LIST);
+        if (f) {
+          return reply(
+            'Eating ' + f.key + ' with your family! Yummy! ' + f.emoji,
+            '가족과 함께 ' + f.ko + ' 먹기! 정말 맛있겠다! ' + f.emoji
+          );
+        }
+        if (/\b(mom|dad|mother|father|parent|parents|family)\b/i.test(text)) {
+          return reply(
+            'Spending time with your mom or dad is so special! I can tell you love them! 💗',
+            '엄마 아빠와 함께하는 시간은 정말 특별해! 정말 많이 사랑하는구나! 💗'
+          );
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' with your family! That sounds lovely! 💗',
+            '가족과 함께 ' + focus + '! 정말 좋겠다! 💗'
+          );
+        }
+        var fb = pick('family-fb', [
+          line('Doing things together with your family is the best! 💗', '가족과 같이 무언가를 하는 건 정말 최고야! 💗'),
+          line('I love hearing about your family time! 😊', '가족과의 시간 이야기 정말 좋다! 😊')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    helping: {
+      ask: 'How did you help at home today?',
+      askKo: '오늘 집에서 어떻게 도와줬어?',
+      chips: [
+        { en: 'I helped my mom clean up my toys.', ko: '엄마가 장난감을 정리하는 걸 도와줬어.' },
+        { en: 'I helped my dad wash the dishes after dinner.', ko: '저녁 먹고 아빠가 설거지하는 걸 도와줬어.' },
+        { en: 'I set the table for dinner.', ko: '저녁 식탁을 차렸어.' },
+        { en: 'I fed my pet fish and gave it fresh water.', ko: '내 물고기에게 밥을 주고 물을 갈아줬어.' }
+      ],
+      respond: function (text) {
+        if (/\b(toys?|clean|cleaned|tidy|room)\b/i.test(text)) {
+          return reply('Cleaning up your toys! That is a big help for your family! 🧸', '장난감 정리하기! 가족에게 정말 큰 도움이야! 🧸');
+        }
+        if (/\b(dishes|dish|wash|washed|laundry|trash|garbage|recycle|vacuum|floor)\b/i.test(text)) {
+          return reply('Helping with the housework! You are such a kind and helpful kid! 🧽', '집안일을 돕다니! 정말 착하고 다정한 아이구나! 🧽');
+        }
+        if (/\b(table|spoon|chopsticks|plates)\b/i.test(text)) {
+          return reply('Setting the table! Now dinner will be ready faster! 🍽️', '식탁 차리기! 이제 저녁이 더 빨리 준비되겠다! 🍽️');
+        }
+        if (/\b(feed|fed|pet|dog|puppy|cat|fish|water|walk)\b/i.test(text)) {
+          return reply('Taking care of your pet! You are such a responsible helper! 🐾', '반려동물을 돌봐주다니! 정말 책임감 있는 도우미구나! 🐾');
+        }
+        if (/\b(cook|cooking|help|helped|mom|dad|family)\b/i.test(text)) {
+          return reply('You helped your family! That is so wonderful! I am proud of you! 💗', '가족을 도와줬구나! 정말 멋지다! 내가 자랑스러워! 💗');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            'You helped with ' + focus + '! That is so kind! I am proud of you! 💗',
+            focus + '을 도와줬구나! 정말 착하다! 내가 자랑스러워! 💗'
+          );
+        }
+        var fb = pick('helping-fb', [
+          line('Wow, you helped at home! You are such a kind kid! 💗', '와, 집에서 도와줬구나! 정말 착한 아이야! 💗'),
+          line('Helping your family is wonderful! I am proud of you! 👏', '가족을 돕는 건 정말 멋진 일이야! 정말 대견해! 👏')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    cooking: {
+      ask: 'If we cook something together, what should we make?',
+      askKo: '우리 같이 요리하면 뭐 만드는 게 좋을까?',
+      chips: [
+        { en: 'I think we should make pizza because we can put lots of toppings on it.', ko: '피자를 만드는 게 좋을 것 같아. 토핑을 잔뜩 올릴 수 있어.' },
+        { en: "Let's make pancakes with honey and fresh fruit.", ko: '꿀이랑 신선한 과일을 곁들인 팬케이크를 만들자.' },
+        { en: 'We can make kimbap together because rolling it is fun.', ko: '같이 김밥을 만들 수 있어. 돌돌 마는 게 재미있어.' },
+        { en: "Let's bake cookies and share them with our family.", ko: '쿠키를 구워서 가족과 나눠 먹자.' }
+      ],
+      respond: function (text) {
+        var f = findInDict(text, FOOD_LIST);
+        if (f) {
+          var r = pick('cooking-food', [
+            line(
+              'Mmm, ' + f.key + '! That is a great idea! Let us put on our aprons and cook together! ' + f.emoji,
+              f.ko + '! 정말 좋은 생각이야! 앞치마를 두르고 같이 요리해 보자! ' + f.emoji
+            ),
+            line(
+              titleCase(f.key) + '! Yummy! I can already smell it! I will help you mix and stir! ' + f.emoji,
+              f.ko + '! 냠냠! 벌써 냄새가 나는 것 같아! 내가 섞고 젓는 걸 도와줄게! ' + f.emoji
+            )
+          ]);
+          return reply(r.en, r.ko);
+        }
+        if (/\b(cake|cakes|cookie|cookies|bread|muffin|muffins)\b/i.test(text)) {
+          return reply('Baking something sweet! That sounds so yummy! 🧁', '달콤한 걸 굽다니! 정말 맛있겠다! 🧁');
+        }
+        return null;
+      },
+      fallback: function () {
+        var fb = pick('cooking-fb', [
+          line('That sounds delicious! Let us cook it together! 👩‍🍳', '정말 맛있겠다! 같이 요리해 보자! 👩‍🍳'),
+          line('Yummy idea! I would love to eat that! 😋', '냠냠 아이디어! 나도 먹어 보고 싶다! 😋')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    superpower: {
+      ask: 'If you could have one superpower, what would you choose?',
+      askKo: '만약 초능력을 하나 가질 수 있다면 어떤 걸 고를 거야?',
+      chips: [
+        { en: 'I want to fly in the sky like a bird!', ko: '새처럼 하늘을 날고 싶어!' },
+        { en: 'I would choose to be invisible so I can surprise my friends.', ko: '투명인간이 되고 싶어. 친구들을 깜짝 놀라게 할 수 있어.' },
+        { en: 'I want super speed so I can run faster than a car.', ko: '차보다 빨리 달릴 수 있는 초능력을 갖고 싶어.' },
+        { en: 'I want to talk to animals because I want to know what my dog thinks.', ko: '동물과 이야기하고 싶어. 우리 강아지가 무슨 생각을 하는지 알고 싶어.' }
+      ],
+      respond: function (text) {
+        if (/\b(fly|flying|wings?|bird|sky|cloud|clouds)\b/i.test(text)) {
+          return reply(
+            'Flying in the sky! That would be so amazing! You could fly over the clouds like a bird! 🕊️',
+            '하늘을 날다니! 정말 멋지겠다! 새처럼 구름 위를 날 수 있어! 🕊️'
+          );
+        }
+        if (/\b(invisible|invisibility)\b/i.test(text)) {
+          return reply(
+            'Invisible! Hehe, you could play hide-and-seek and nobody could find you! 👻',
+            '투명인간! 히히, 숨바꼭질을 하면 아무도 못 찾겠다! 👻'
+          );
+        }
+        if (/\b(speed|fast|run|strength|strong|super strength)\b/i.test(text)) {
+          return reply(
+            'Super speed! Zoom! You could run faster than a car! What a cool superpower! 💨',
+            '엄청난 속도! 슝! 차보다 빨리 달릴 수 있어! 정말 멋진 초능력이야! 💨'
+          );
+        }
+        if (/\b(talk|animals?|speak)\b/i.test(text)) {
+          return reply(
+            'Talking to animals! I wonder what they would say! That is a sweet superpower! 🐶',
+            '동물과 말하기! 동물들이 무슨 말을 할지 궁금해! 정말 다정한 초능력이야! 🐶'
+          );
+        }
+        if (/\b(teleport|anywhere|magic|time travel|future|heal|healing)\b/i.test(text)) {
+          return reply(
+            'What an awesome superpower! With that, you could do so many wonderful things! ✨',
+            '정말 멋진 초능력이구나! 그걸로 정말 많은 멋진 일을 할 수 있겠다! ✨'
+          );
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' as a superpower! Wow, that is a great idea! ✨',
+            focus + ' 초능력! 우와, 정말 기발한 생각이야! ✨'
+          );
+        }
+        var fb = pick('superpower-fb', [
+          line('Wow, what an awesome superpower! You have a great imagination! ✨', '우와, 정말 멋진 초능력이구나! 상상력이 정말 뛰어나다! ✨'),
+          line('That is a super cool superpower! I love your imagination! 🦸', '정말 멋진 초능력이야! 상상력이 정말 좋다! 🦸')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    travel: {
+      ask: 'Where do you want to go on a trip with your family?',
+      askKo: '가족이랑 여행 가고 싶은 곳은 어디야?',
+      chips: [
+        { en: 'I want to go to Jeju Island and see the blue sea.', ko: '제주도에 가서 파란 바다를 보고 싶어.' },
+        { en: 'I want to visit Disneyland with my family.', ko: '가족이랑 디즈니랜드에 가고 싶어.' },
+        { en: 'I want to go to the beach and build a sandcastle.', ko: '바다에 가서 모래성을 만들고 싶어.' },
+        { en: 'I want to visit my grandparents in the countryside.', ko: '시골에 계신 할머니 할아버지를 만나러 가고 싶어.' }
+      ],
+      respond: function (text) {
+        if (/\b(sea|beach|ocean|sand|sandcastle|island|jeju|swim|waves?)\b/i.test(text)) {
+          return reply(
+            'The beach and the blue sea! You can find pretty shells and build a sandcastle! 🏖️',
+            '바다와 파란 바다! 예쁜 조개도 줍고 모래성도 쌓을 수 있어! 🏖️'
+          );
+        }
+        if (/\b(disney|disneyland|theme park|amusement|everland|lotte world)\b/i.test(text)) {
+          return reply(
+            'A theme park! Roller coasters and parades! That would be so exciting! 🎢',
+            '놀이공원! 롤러코스터와 퍼레이드! 정말 신나겠다! 🎢'
+          );
+        }
+        if (/\b(grandma|grandpa|grandparents|grandmother|grandfather|countryside|village)\b/i.test(text)) {
+          return reply(
+            'Visiting your grandparents! They will be so happy to see you! 💗',
+            '할머니 할아버지를 만나러 가다니! 정말 보고 싶으실 거야! 💗'
+          );
+        }
+        if (/\b(mountain|hiking|camp|camping|forest|nature|lake|river)\b/i.test(text)) {
+          return reply(
+            'A trip to nature! Fresh air and green trees! That sounds so nice! 🌲',
+            '자연으로 떠나는 여행! 맑은 공기와 초록 나무! 정말 좋겠다! 🌲'
+          );
+        }
+        if (/\b(zoo|aquarium|museum|science|space|abroad|japan|america|airplane|plane|train)\b/i.test(text)) {
+          return reply(
+            'That sounds like an exciting trip! I hope you have a wonderful time! ✈️',
+            '정말 신나는 여행이구나! 즐거운 시간 보내길 바라! ✈️'
+          );
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + '! That sounds like a wonderful trip! Have fun with your family! 🧳',
+            focus + '! 정말 멋진 여행이겠다! 가족과 즐겁게 다녀와! 🧳'
+          );
+        }
+        var fb = pick('travel-fb', [
+          line('A family trip! That sounds so exciting! Wherever you go, it will be fun! 🧳', '가족 여행! 정말 신나겠다! 어디를 가든 즐거울 거야! 🧳'),
+          line('Wow, a trip with your family! I hope you have a wonderful time! ✈️', '와, 가족과 여행이라니! 정말 즐거운 시간 보내길 바라! ✈️')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    park: {
+      ask: 'When you go to the park or playground, what do you like to ride?',
+      askKo: '공원이나 놀이터에 가면 뭐 타는 걸 좋아해?',
+      chips: [
+        { en: 'I like riding the swing because I can go high up to the sky.', ko: '그네 타는 걸 좋아해. 하늘 높이 올라갈 수 있어.' },
+        { en: 'I like going down the slide very fast.', ko: '미끄럼틀을 아주 빠르게 내려오는 걸 좋아해.' },
+        { en: 'I want to ride a bicycle with my friends.', ko: '친구들이랑 자전거를 타고 싶어.' },
+        { en: 'I like jumping high on the trampoline.', ko: '트램펄린 위에서 높이 뛰어노는 걸 좋아해.' }
+      ],
+      respond: function (text) {
+        if (/\b(swing|swings)\b/i.test(text)) {
+          return reply(
+            'The swing! Up and down, higher and higher! That feels like flying! 🛝',
+            '그네! 위아래로 점점 높이! 나는 기분이야! 🛝'
+          );
+        }
+        if (/\b(slide|slides)\b/i.test(text)) {
+          return reply('The slide! Whee! Going down fast is so exciting! 🛝', '미끄럼틀! 우아! 빠르게 내려오면 정말 신나지! 🛝');
+        }
+        if (/\b(bike|bicycle|scooter|skate|skates|skating|carousel|seesaw|horse|train)\b/i.test(text)) {
+          return reply('Riding around the park! That is so much fun! 🚲', '공원에서 타고 노는 거 정말 재미있지! 🚲');
+        }
+        if (/\b(trampoline|jump|jumping)\b/i.test(text)) {
+          return reply(
+            'Jumping on the trampoline! Boing, boing! You can jump so high! 🤸',
+            '트램펄린에서 뛰기! 보잉 보잉! 정말 높이 뛸 수 있겠다! 🤸'
+          );
+        }
+        var p = findInDict(text, PLAY_LIST);
+        if (p) {
+          return reply(
+            titleCase(p.key) + ' at the park! That sounds so fun! ' + p.emoji,
+            '공원에서 ' + p.ko + '! 정말 재미있겠다! ' + p.emoji
+          );
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' at the park! That sounds so fun! 🛝',
+            '공원에서 ' + focus + '! 정말 재미있겠다! 🛝'
+          );
+        }
+        var fb = pick('park-fb', [
+          line('The park is the best place to play! Have fun! 🛝', '공원은 노는 데 제일 좋은 곳이야! 즐겁게 놀아! 🛝'),
+          line('Playing at the playground is so much fun! 😄', '놀이터에서 노는 건 정말 재미있어! 😄')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    birthday: {
+      ask: 'What do you want to do on your next birthday?',
+      askKo: '다음 생일에 뭐 하고 싶어?',
+      chips: [
+        { en: 'I want to have a party with my friends and eat a big cake.', ko: '친구들이랑 파티를 하고 큰 케이크를 먹고 싶어.' },
+        { en: 'I want to go to a theme park with my family.', ko: '가족이랑 놀이공원에 가고 싶어.' },
+        { en: 'I want to get a puppy as a birthday present.', ko: '생일 선물로 강아지를 받고 싶어.' },
+        { en: 'I want to blow out the candles and make a wish.', ko: '촛불을 끄고 소원을 빌고 싶어.' }
+      ],
+      respond: function (text) {
+        if (/\b(cake|candles?|wish|balloon|balloons|party|sing)\b/i.test(text)) {
+          return reply(
+            'A birthday party with cake and candles! Yay! Make a big wish! 🎂',
+            '케이크와 촛불이 있는 생일 파티! 와! 큰 소원을 빌어! 🎂'
+          );
+        }
+        if (/\b(present|gift|puppy|dog|toy|toys|bike|bicycle|game|lego|legos|doll|robot)\b/i.test(text)) {
+          var a = findInDict(text, ANIMAL_LIST);
+          if (a) {
+            return reply(
+              'A ' + a.key + ' as a birthday present?! That would be the best present ever! ' + a.emoji,
+              '생일 선물로 ' + a.ko + '?! 정말 최고의 선물이겠다! ' + a.emoji
+            );
+          }
+          var t = findInDict(text, TOY_LIST);
+          if (t) {
+            return reply(
+              titleCase(t.key) + ' as a birthday present! What a great idea! ' + t.emoji,
+              '생일 선물로 ' + t.ko + '! 정말 좋은 생각이야! ' + t.emoji
+            );
+          }
+          return reply('A birthday present! I hope you get something really special! 🎁', '생일 선물! 정말 특별한 걸 받길 바라! 🎁');
+        }
+        if (/\b(theme park|amusement|everland|disney|disneyland|zoo|park|trip|travel|beach)\b/i.test(text)) {
+          return reply('Going out for your birthday! That would be so exciting! 🎡', '생일에 나들이 가기! 정말 신나겠다! 🎡');
+        }
+        var f = findInDict(text, FOOD_LIST);
+        if (f) {
+          return reply(
+            'Eating ' + f.key + ' on your birthday! Yummy! ' + f.emoji,
+            '생일에 ' + f.ko + ' 먹기! 냠냠! ' + f.emoji
+          );
+        }
+        if (/\b(friend|friends|family|mom|dad|grandma|grandpa)\b/i.test(text)) {
+          return reply(
+            'Celebrating with the people you love! That is the best birthday! 💗',
+            '소중한 사람들과 함께 축하하기! 그게 최고의 생일이야! 💗'
+          );
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' on your birthday! That sounds so fun! 🎉',
+            '생일에 ' + focus + '! 정말 재미있겠다! 🎉'
+          );
+        }
+        var fb = pick('birthday-fb', [
+          line('That sounds like a wonderful birthday! I hope it is so much fun! 🎈', '정말 멋진 생일이 될 것 같아! 정말 즐거웠으면 좋겠다! 🎈'),
+          line('Happy birthday in advance! What a great plan! 🎉', '미리 생일 축하해! 정말 좋은 계획이야! 🎉')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    book: {
+      ask: 'What story or book do you like reading before bed?',
+      askKo: '잠자기 전에 어떤 이야기나 책 읽는 걸 좋아해?',
+      chips: [
+        { en: 'I like reading fairy tales about princesses and dragons.', ko: '공주님과 용이 나오는 동화를 읽는 걸 좋아해.' },
+        { en: 'I like funny stories about animals.', ko: '동물이 나오는 재미있는 이야기를 좋아해.' },
+        { en: 'My mom reads me a bedtime story every night.', ko: '엄마가 매일 밤 잠자리 이야기를 읽어줘.' },
+        { en: 'I like books about space and dinosaurs.', ko: '우주와 공룡에 관한 책을 좋아해.' }
+      ],
+      respond: function (text) {
+        var c = findInDict(text, CARTOON_LIST);
+        if (c) {
+          return reply(
+            titleCase(c.key) + '! What a fun story! I would love to read it with you! ' + c.emoji,
+            c.ko + '! 정말 재미있는 이야기구나! 같이 읽고 싶다! ' + c.emoji
+          );
+        }
+        if (/\b(princess|princesses|prince|fairy|witch|magic|castle|king|queen)\b/i.test(text)) {
+          return reply(
+            'Fairy tales with princesses and dragons! I love magic stories too! 🏰',
+            '공주님과 용이 나오는 동화! 나도 마법 이야기 정말 좋아해! 🏰'
+          );
+        }
+        if (/\b(space|star|stars|moon|planet|rocket|dinosaur|dinosaurs)\b/i.test(text)) {
+          return reply(
+            'Books about space and dinosaurs! You can learn so many cool things! 🦕',
+            '우주와 공룡에 관한 책! 정말 신기한 걸 많이 배울 수 있어! 🦕'
+          );
+        }
+        if (/\b(animals?)\b/i.test(text)) {
+          return reply('Stories about animals! Animals make stories so fun! 🐾', '동물 이야기! 동물이 나오면 이야기가 정말 재미있지! 🐾');
+        }
+        var a = findInDict(text, ANIMAL_LIST);
+        if (a) {
+          return reply(
+            'Stories about ' + a.key + '! Animals make stories so fun! ' + a.emoji,
+            a.ko + ' 이야기! 동물이 나오면 이야기가 정말 재미있지! ' + a.emoji
+          );
+        }
+        if (/\b(mom|dad|read|reads|bedtime|story|stories|book|books)\b/i.test(text)) {
+          return reply(
+            'Reading before bed is so cozy! Books take us to wonderful places! 📚',
+            '잠자리 전에 책 읽기는 정말 포근해! 책은 우리를 멋진 곳으로 데려가! 📚'
+          );
+        }
+        return null;
+      },
+      fallback: function () {
+        var fb = pick('book-fb', [
+          line('That sounds like a wonderful story! Reading before bed is so nice! 📚', '정말 멋진 이야기구나! 잠자리 전에 책 읽기는 정말 좋아! 📚'),
+          line('I love story time too! What a nice book! 📖', '나도 이야기 시간 정말 좋아해! 정말 좋은 책이구나! 📖')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    music: {
+      ask: 'Do you like singing or dancing? What song do you like?',
+      askKo: '노래 부르는 게 좋아, 춤추는 게 좋아? 무슨 노래를 좋아해?',
+      chips: [
+        { en: 'I like singing because it makes me happy.', ko: '노래 부르는 걸 좋아해. 기분이 좋아져.' },
+        { en: 'I like dancing to fast songs with my friends.', ko: '친구들과 빠른 노래에 맞춰 춤추는 걸 좋아해.' },
+        { en: 'I like singing the ABC song.', ko: 'ABC 노래 부르는 걸 좋아해.' },
+        { en: 'I love Baby Shark because it is fun to sing together.', ko: '아기상어를 좋아해. 같이 부르면 정말 재미있어.' }
+      ],
+      respond: function (text) {
+        var c = findInDict(text, CARTOON_LIST);
+        if (c) {
+          return reply(
+            titleCase(c.key) + '! I like that song too! Let us sing it together! ' + c.emoji,
+            c.ko + '! 나도 그 노래 좋아해! 같이 불러 보자! ' + c.emoji
+          );
+        }
+        if (/\b(abc|alphabet|let it go|happy birthday|twinkle|lullaby|k-pop|idol)\b/i.test(text)) {
+          return reply('That is a fun song! Singing together is the best! 🎵', '정말 신나는 노래구나! 같이 노래 부르는 건 정말 최고야! 🎵');
+        }
+        if (/\b(dance|dancing|dancer)\b/i.test(text)) {
+          return reply('Dancing is so much fun! You can move to the beat! 💃', '춤추는 건 정말 재미있지! 박자에 맞춰 움직여 봐! 💃');
+        }
+        if (/\b(sing|singing|song|songs|music)\b/i.test(text)) {
+          return reply('Singing makes us happy! I love singing with you! 🎤', '노래 부르면 정말 기뻐져! 나는 너랑 노래 부르는 게 정말 좋아! 🎤');
+        }
+        return null;
+      },
+      fallback: function () {
+        var fb = pick('music-fb', [
+          line('Music is so much fun! Singing and dancing make us happy! 🎶', '음악은 정말 재미있어! 노래하고 춤추면 정말 기뻐져! 🎶'),
+          line('I love music too! Let us sing a happy song together! 🎤', '나도 음악 정말 좋아해! 같이 신나는 노래 불러 보자! 🎤')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    season: {
+      ask: 'Which season do you like best: spring, summer, fall, or winter? Why?',
+      askKo: '봄, 여름, 가을, 겨울 중에 어느 계절이 제일 좋아? 왜?',
+      chips: [
+        { en: 'I like winter because I can play in the snow.', ko: '겨울을 좋아해. 눈에서 놀 수 있어.' },
+        { en: 'I like summer because I can swim and eat ice cream.', ko: '여름을 좋아해. 수영하고 아이스크림을 먹을 수 있어.' },
+        { en: 'I like spring because the flowers are pretty.', ko: '봄을 좋아해. 꽃이 정말 예뻐.' },
+        { en: 'I like fall because I can jump in the colorful leaves.', ko: '가을을 좋아해. 알록달록한 낙엽 위를 뛰어놀 수 있어.' }
+      ],
+      respond: function (text) {
+        if (/\b(winter|snow|snowman|snowy|ski|skiing|christmas)\b/i.test(text)) {
+          return reply('Winter! You can make a snowman and play in the white snow! ⛄', '겨울! 눈사람도 만들고 하얀 눈에서 놀 수 있어! ⛄');
+        }
+        if (/\b(summer|swim|swimming|pool|beach|sea|ice cream)\b/i.test(text)) {
+          return reply('Summer! You can swim in the pool and eat cool ice cream! 🏖️', '여름! 수영장에서 수영하고 시원한 아이스크림도 먹을 수 있어! 🏖️');
+        }
+        if (/\b(spring|flower|flowers|blossom|cherry|butterfly)\b/i.test(text)) {
+          return reply('Spring! Pretty flowers bloom everywhere and butterflies come out! 🌸', '봄! 예쁜 꽃이 사방에 피고 나비도 날아와! 🌸');
+        }
+        if (/\b(fall|autumn|leaves|leaf|harvest|maple)\b/i.test(text)) {
+          return reply('Fall! The colorful leaves are so pretty! Jumping in them is so fun! 🍂', '가을! 알록달록한 낙엽이 정말 예뻐! 낙엽 위에서 뛰어놀면 정말 재미있지! 🍂');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(titleCase(focus) + '! That is a lovely season! 🌤️', focus + '! 정말 멋진 계절이구나! 🌤️');
+        }
+        var fb = pick('season-fb', [
+          line('All four seasons are so special! I like hearing which one you like best! 🍃', '네 계절은 모두 정말 특별해! 어느 계절을 제일 좋아하는지 듣는 게 좋아! 🍃'),
+          line('Every season has something fun to do! What a great choice! 🌈', '어느 계절이든 재미있는 일이 있어! 정말 좋은 선택이야! 🌈')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    icecream: {
+      ask: 'If you go to an ice cream shop, what flavor do you pick?',
+      askKo: '아이스크림 가게에 가면 무슨 맛을 고를 거야?',
+      chips: [
+        { en: 'I pick strawberry because it is sweet and pink.', ko: '딸기 맛을 고를 거야. 달콤하고 분홍색이야.' },
+        { en: 'I want chocolate flavor with rainbow sprinkles.', ko: '무지개 스프링클이 올라간 초콜릿 맛을 먹고 싶어.' },
+        { en: 'I choose vanilla because it goes well with cookies.', ko: '바닐라 맛을 고를 거야. 쿠키랑 잘 어울려.' },
+        { en: 'I want mint chocolate because it is cool and delicious.', ko: '민트초코를 먹고 싶어. 시원하고 맛있어.' }
+      ],
+      respond: function (text) {
+        if (/\bmint\b/i.test(text)) {
+          return reply('Mint chocolate ice cream! Cool and refreshing! That is a yummy choice! 🍃🍦', '민트초코 아이스크림! 시원하고 상쾌하지! 정말 맛있는 선택이야! 🍃🍦');
+        }
+        if (/\b(chocolate|choco)\b/i.test(text)) {
+          return reply('Chocolate ice cream! That is a classic and delicious choice! 🍫🍦', '초콜릿 아이스크림! 정말 맛있는 선택이야! 🍫🍦');
+        }
+        if (/\b(strawberry|strawberries|berry)\b/i.test(text)) {
+          return reply('Strawberry ice cream! Sweet and pink! Yummy! 🍓🍦', '딸기 아이스크림! 달콤하고 분홍색! 냠냠! 🍓🍦');
+        }
+        if (/\b(vanilla)\b/i.test(text)) {
+          return reply('Vanilla ice cream! Simple and sweet! It goes well with everything! 🍦', '바닐라 아이스크림! 단순하고 달콤해! 뭐랑도 잘 어울려! 🍦');
+        }
+        var f = findInDict(text, FRUIT_LIST);
+        if (f) {
+          return reply(
+            titleCase(f.key) + ' ice cream! That sounds so refreshing and sweet! ' + f.emoji + '🍦',
+            f.ko + ' 아이스크림! 정말 시원하고 달콤하겠다! ' + f.emoji + '🍦'
+          );
+        }
+        if (/\b(sprinkles?|rainbow|cone|cup|cookies?|matcha|green tea|lemon|coffee|caramel|cheese|banana|mango)\b/i.test(text)) {
+          return reply('What a yummy flavor! Now I want an ice cream too! 🍦', '정말 맛있는 맛이구나! 지금 나도 아이스크림 먹고 싶어졌어! 🍦');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + ' flavor! That sounds delicious! Let us get a big scoop! 🍦',
+            focus + ' 맛! 정말 맛있겠다! 큰 한 스쿱 먹자! 🍦'
+          );
+        }
+        var fb = pick('icecream-fb', [
+          line('Yummy! Ice cream is the best treat! I would pick chocolate! 🍦', '냠냠! 아이스크림은 정말 최고의 간식이지! 나는 초콜릿을 고를 거야! 🍦'),
+          line('That sounds so sweet and cold! I want a scoop too! 🍧', '정말 달콤하고 시원하겠다! 나도 한 스쿱 먹고 싶다! 🍧')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    dream_job: {
+      ask: 'What do you want to be when you grow up?',
+      askKo: '커서 뭐가 되고 싶어?',
+      chips: [
+        { en: 'I want to be a doctor because I want to help sick people.', ko: '의사가 되고 싶어. 아픈 사람들을 도와주고 싶어.' },
+        { en: 'I want to be a teacher because I like teaching my friends.', ko: '선생님이 되고 싶어. 친구들을 가르치는 걸 좋아해.' },
+        { en: 'I want to be a scientist and discover new things.', ko: '과학자가 되어 새로운 걸 발견하고 싶어.' },
+        { en: 'I want to be a soccer player and play in big games.', ko: '축구 선수가 되어 큰 경기에서 뛰고 싶어.' }
+      ],
+      respond: function (text) {
+        if (/\b(doctor|doctors|nurse|dentist|vet|veterinarian)\b/i.test(text)) {
+          return reply('A doctor! You want to help sick people! What a kind and wonderful dream! 🩺', '의사! 아픈 사람을 도와주고 싶다니! 정말 착하고 멋진 꿈이야! 🩺');
+        }
+        if (/\b(teacher|teachers|professor|principal)\b/i.test(text)) {
+          return reply('A teacher! You could teach so many kids fun things! What a great dream! 🍎', '선생님! 많은 아이들에게 재미있는 걸 가르칠 수 있겠다! 정말 멋진 꿈이야! 🍎');
+        }
+        if (/\b(scientist|engineer|inventor|researcher|astronaut|space)\b/i.test(text)) {
+          return reply('A scientist! You can discover amazing new things! That is so cool! 🔬', '과학자! 정말 신기한 새로운 걸 발견할 수 있어! 정말 멋지다! 🔬');
+        }
+        if (/\b(soccer|football|baseball|basketball|player|athlete|swimmer)\b/i.test(text)) {
+          return reply('A sports player! You can play in big games and score goals! Go go go! ⚽', '운동선수! 큰 경기에서 뛰고 골도 넣을 수 있어! 힘내! ⚽');
+        }
+        if (/\b(police|police officer|firefighter|fire fighter|pilot|driver|captain|soldier)\b/i.test(text)) {
+          return reply('What a brave job! You want to help and protect people! I am proud of you! 🚒', '정말 용감한 직업이야! 사람들을 돕고 지키고 싶다니! 정말 대견해! 🚒');
+        }
+        if (/\b(singer|dancer|artist|painter|writer|author|musician|pianist|actor|designer)\b/i.test(text)) {
+          return reply('An artist! You can make beautiful things and make people happy! 🎨', '예술가! 예쁜 것을 만들고 사람들을 행복하게 할 수 있어! 🎨');
+        }
+        if (/\b(chef|cook|baker|restaurant)\b/i.test(text)) {
+          return reply('A chef! You can cook yummy food for everyone! That is a delicious dream! 👨‍🍳', '요리사! 모두에게 맛있는 음식을 만들어 줄 수 있겠다! 정말 근사한 꿈이야! 👨‍🍳');
+        }
+        if (/\b(game|gamer|programmer|developer|coder|youtuber|streamer|robot)\b/i.test(text)) {
+          return reply('Computers and games! You could make fun games for everyone! What a cool dream! 💻', '컴퓨터와 게임! 모두가 재미있게 놀 게임을 만들 수 있겠다! 정말 멋진 꿈이야! 💻');
+        }
+        if (/\b(mom|dad|parent|job|work)\b/i.test(text)) {
+          return reply('That is a wonderful dream! I believe you can do it! 💗', '정말 멋진 꿈이야! 너는 꼭 해낼 수 있을 거라고 믿어! 💗');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply('A ' + focus + '! What a wonderful dream! I believe you can do it! 🌟', focus + '! 정말 멋진 꿈이야! 너는 꼭 해낼 수 있어! 🌟');
+        }
+        var fb = pick('dreamjob-fb', [
+          line('What a wonderful dream! I believe you can be anything you want! 🌟', '정말 멋진 꿈이야! 너는 원하는 어떤 것이든 될 수 있어! 🌟'),
+          line('I love your dream! Dream big and work hard! You can do it! 💪', '꿈이 정말 멋지다! 크게 꿈꾸고 열심히 하면 꼭 이룰 수 있어! 💪')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
+    magic_wish: {
+      ask: 'If a magic fairy gives you one wish, what will you wish for?',
+      askKo: '마법 요정이 소원을 하나 들어준다면 뭐라고 빌 거야?',
+      chips: [
+        { en: 'I wish for a big robot that can play with me.', ko: '나랑 같이 놀아줄 큰 로봇을 갖게 해 달라고 빌 거야.' },
+        { en: 'I wish my family and friends stay healthy and happy.', ko: '가족과 친구들이 건강하고 행복하게 지내길 빌 거야.' },
+        { en: 'I wish I could fly everywhere in the world.', ko: '세상 어디든 날아다닐 수 있게 해 달라고 빌 거야.' },
+        { en: 'I wish for a mountain of ice cream to share with my friends.', ko: '친구들과 나눠 먹을 아이스크림 산을 갖고 싶어.' }
+      ],
+      respond: function (text) {
+        if (/\b(fly|flying|wings?|sky|world)\b/i.test(text)) {
+          return reply(
+            'A wish to fly all around the world! How exciting! I hope it comes true! 🌍✨',
+            '세상 곳곳을 날아다니는 소원! 정말 신나겠다! 소원이 이루어지길 바라! 🌍✨'
+          );
+        }
+        if (/\b(healthy|health|happy|happiness|family)\b/i.test(text)) {
+          return reply(
+            'That is the kindest wish! I wish your family and friends stay healthy and happy too! 💗',
+            '정말 착한 소원이야! 나도 가족과 친구들이 건강하고 행복하길 빌게! 💗'
+          );
+        }
+        var f = findInDict(text, FOOD_LIST);
+        if (f) {
+          return reply(
+            'A mountain of ' + f.key + '! Haha, that would be so yummy! I hope your wish comes true! ' + f.emoji,
+            '산처럼 많은 ' + f.ko + '! 하하, 정말 맛있겠다! 소원이 이루어지길 바라! ' + f.emoji
+          );
+        }
+        var t = findInDict(text, TOY_LIST);
+        if (t) {
+          return reply(
+            'A ' + t.key + '! What a fun wish! I hope the magic fairy gives it to you! ' + t.emoji,
+            t.ko + '! 정말 재미있는 소원이야! 마법 요정이 들어주길 바라! ' + t.emoji
+          );
+        }
+        var a = findInDict(text, ANIMAL_LIST);
+        if (a) {
+          return reply(
+            'A ' + a.key + '! That is a sweet wish! I hope it comes true! ' + a.emoji,
+            a.ko + '! 정말 다정한 소원이야! 이루어지길 바라! ' + a.emoji
+          );
+        }
+        if (/\b(money|gold|toys?|game|game|bike|bicycle|house|castle|car|cars)\b/i.test(text)) {
+          return reply('What a fun wish! I hope the magic fairy makes it come true! ✨', '정말 재미있는 소원이야! 마법 요정이 꼭 이루어주길 바라! ✨');
+        }
+        return null;
+      },
+      fallback: function (text) {
+        var focus = extractFocus(text);
+        if (focus) {
+          return reply(
+            titleCase(focus) + '! What a wonderful wish! I hope the magic fairy makes it come true! ✨',
+            focus + '! 정말 멋진 소원이야! 마법 요정이 꼭 이루어주길 바라! ✨'
+          );
+        }
+        var fb = pick('magicwish-fb', [
+          line('What a magical wish! I hope the fairy makes it come true! ✨', '정말 마법 같은 소원이야! 요정이 꼭 이루어주길 바라! ✨'),
+          line('That is a wonderful wish! Keep dreaming big! 🌟', '정말 멋진 소원이야! 계속 크게 꿈꿔! 🌟')
+        ]);
+        return reply(fb.en, fb.ko);
+      }
+    },
+
     day_end: {
       ask: 'What are you going to do after this call?',
       askKo: '이 전화 끝나고 뭐 할 거야?',
       chips: [
-        { en: "I'm going to play! 🧸", ko: '놀 거야!' },
-        { en: "I'm going to eat dinner! 🍽️", ko: '저녁 먹을 거야!' },
-        { en: "I'm going to read a book! 📚", ko: '책 읽을 거야!' },
-        { en: "I'm going to sleep! 😴", ko: '잘 거야!' }
+        { en: "I'm going to play with my toys after this call. 🧸", ko: '이 전화 끝나고 장난감 갖고 놀 거야.' },
+        { en: "I'm going to eat dinner with my family. 🍽️", ko: '가족이랑 저녁을 먹을 거야.' },
+        { en: "I'm going to read a book before bed. 📚", ko: '자기 전에 책을 읽을 거야.' },
+        { en: "I'm going to sleep because I'm very tired. 😴", ko: '너무 피곤해서 잘 거야.' }
       ],
       respond: function (text) {
         if (/\b(what|huh|again|pardon|don'?t know|don'?t understand|no idea|dunno)\b/i.test(text)) {
           return null;
+        }
+        if (/\b(read|book|books|study|homework)\b/i.test(text)) {
+          return {
+            reaction:
+              'Reading books is wonderful! You did a great job speaking English today! Bye-bye! 👋💗',
+            reactionKo: '책 읽기는 정말 좋은 거야! 오늘 영어로 이야기 정말 잘했어! 안녕! 👋💗',
+            end: true
+          };
         }
         if (/\b(sleep|sleepy|bed|night|nap)\b/i.test(text)) {
           return {
@@ -1915,14 +2727,6 @@
             reaction:
               'Yummy! Eat lots of delicious food! You did a great job speaking English today! Bye-bye! 👋💗',
             reactionKo: '냠냠! 맛있는 거 많이 먹어! 오늘 영어로 이야기 정말 잘했어! 안녕! 👋💗',
-            end: true
-          };
-        }
-        if (/\b(read|book|books|study|homework)\b/i.test(text)) {
-          return {
-            reaction:
-              'Reading books is wonderful! You did a great job speaking English today! Bye-bye! 👋💗',
-            reactionKo: '책 읽기는 정말 좋은 거야! 오늘 영어로 이야기 정말 잘했어! 안녕! 👋💗',
             end: true
           };
         }
@@ -2067,6 +2871,24 @@
     }
     if (stepId === 'pet' || stepId === 'clothes') {
       return 'r_sweet.mp3';
+    }
+    if (stepId === 'superpower' || stepId === 'magic_wish' || stepId === 'dream_job') {
+      return 'r_wow.mp3';
+    }
+    if (stepId === 'book' || stepId === 'season' || stepId === 'icecream') {
+      return 'r_dream.mp3';
+    }
+    if (
+      stepId === 'cooking' ||
+      stepId === 'helping' ||
+      stepId === 'music' ||
+      stepId === 'park' ||
+      stepId === 'birthday' ||
+      stepId === 'travel' ||
+      stepId === 'morning_routine' ||
+      stepId === 'family'
+    ) {
+      return 'r_cool.mp3';
     }
     if (
       stepId === 'breakfast' ||
@@ -2823,10 +3645,10 @@
   }
 
   /* ------------------------------------------------------------------ *
-   *  통화 흐름 — 20가지 일상 주제 랜덤 편성 + 최근 질문 회피
+   *  통화 흐름 — 35가지 일상 주제 랜덤 편성 + 최근 14개 주제 회피
    * ------------------------------------------------------------------ */
 
-  /* 마지막 마무리(day_end)를 뺀 19가지 주제. 매 통화마다 이 중 6~7개 + day_end = 7~8개를 뽑는다. */
+  /* 마지막 마무리(day_end)를 뺀 34가지 주제. 매 통화마다 이 중 6~7개 + day_end = 7~8개를 뽑는다. */
   var TOPIC_POOL = [
     'feelings',
     'weather',
@@ -2846,7 +3668,22 @@
     'color',
     'clothes',
     'cartoon',
-    'weekend'
+    'weekend',
+    'why_happy',
+    'morning_routine',
+    'family',
+    'helping',
+    'cooking',
+    'superpower',
+    'travel',
+    'park',
+    'birthday',
+    'book',
+    'music',
+    'season',
+    'icecream',
+    'dream_job',
+    'magic_wish'
   ];
 
   var CHAENI_GREETINGS = [
@@ -2889,9 +3726,11 @@
       if (!raw) return [];
       var arr = JSON.parse(raw);
       if (!Array.isArray(arr)) return [];
-      return arr.filter(function (id) {
-        return typeof id === 'string' && TOPIC_POOL.indexOf(id) !== -1;
-      });
+      return arr
+        .filter(function (id) {
+          return typeof id === 'string' && TOPIC_POOL.indexOf(id) !== -1;
+        })
+        .slice(-RECENT_TOPICS_LIMIT);
     } catch (_) {
       return [];
     }
@@ -2899,6 +3738,19 @@
 
   function saveRecentTopics(list) {
     safeSet(RECENT_TOPICS_KEY, JSON.stringify(list));
+  }
+
+  /* 지난 통화들의 최근 주제(최대 14개)를 오래된 순서대로 합치고, 같은 주제는 가장 최근 것만 남긴다. */
+  function mergeRecentTopics(prev, asked) {
+    var out = [];
+    (prev || []).concat(asked || []).forEach(function (id) {
+      if (TOPIC_POOL.indexOf(id) === -1) return;
+      var k = out.indexOf(id);
+      if (k !== -1) out.splice(k, 1);
+      out.push(id);
+    });
+    if (out.length > RECENT_TOPICS_LIMIT) out = out.slice(-RECENT_TOPICS_LIMIT);
+    return out;
   }
 
   /* 직전 통화에 나오지 않은 주제를 먼저 뽑고, 부족할 때만 최근 주제로 채운다. */
@@ -3183,7 +4035,7 @@
 
     if (state.askedTopics && state.askedTopics.length) {
       state.lastAskedTopics = state.askedTopics.slice();
-      saveRecentTopics(state.lastAskedTopics);
+      saveRecentTopics(mergeRecentTopics(loadRecentTopics(), state.askedTopics));
     }
     state.askedTopics = [];
     state.callQueue = [];
